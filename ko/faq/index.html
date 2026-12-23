@@ -35,6 +35,7 @@
       <a href="/ko/download/">다운로드</a>
       <a href="/ko/guide/">설정 가이드</a>
       <a href="/ko/faq/" class="active">FAQ</a>
+      <a href="/ko/updates/">업데이트 현황</a>
     </nav>
     <div class="lang-switch"><a href="/ko/faq/" class="active">한국어</a> · <a href="/en/faq/">English</a> · <a href="/zh/faq/">中文</a></div>
   </div>
@@ -95,15 +96,83 @@
   <p>© 2026 RoastLink. All rights reserved.</p>
 </footer>
 
-<div class="feedback-widget">
-  <form class="feedback-form" id="feedback-form" action="https://formspree.io/f/xjyvyglv" method="POST"
-        data-thanks="감사합니다! 잘 전달됐습니다." data-error="전송에 실패했습니다. 잠시 후 다시 시도해주세요.">
-    <label for="feedback-message">개발자에게 말하고 싶습니다!</label>
-    <textarea id="feedback-message" name="message" rows="5" placeholder="수정해야 할 사항이나 있으면 좋은 기능 등, 뭐든 개발자에게 말하고 싶은 내용을 이곳에 적어주세요! 응원의 한 마디도 모두 읽겠습니다!"></textarea>
-    <button type="submit" class="btn">보내기</button>
-    <p class="feedback-status" hidden></p>
-  </form>
+<div class="feedback-widget" id="feedback">
+  <button type="button" class="feedback-tab" aria-expanded="false" aria-controls="feedback-panel">
+    <span class="feedback-chevron" aria-hidden="true">&lt;</span> 의견 보내기
+  </button>
+  <div class="feedback-panel" id="feedback-panel">
+    <div class="feedback-header">
+      <span class="feedback-title">개발자에게 말하고 싶습니다!</span>
+      <button type="button" class="feedback-collapse" aria-expanded="true" aria-controls="feedback-panel" aria-label="의견 창 접기" title="의견 창 접기"><span aria-hidden="true">&gt;</span></button>
+    </div>
+    <form class="feedback-form" id="feedback-form" action="https://formspree.io/f/xjyvyglv" method="POST"
+          data-thanks="감사합니다! 잘 전달됐습니다." data-error="전송에 실패했습니다. 잠시 후 다시 시도해주세요.">
+      <label class="visually-hidden" for="feedback-message">개발자에게 말하고 싶습니다!</label>
+      <textarea id="feedback-message" name="message" rows="5" required placeholder="수정해야 할 사항이나 있으면 좋은 기능 등, 뭐든 개발자에게 말하고 싶은 내용을 이곳에 적어주세요! 응원의 한 마디도 모두 읽겠습니다!"></textarea>
+      <label class="feedback-email-label" for="feedback-email">답장받을 이메일 (선택)</label>
+      <input type="email" id="feedback-email" name="email" autocomplete="email" placeholder="name@example.com">
+      <p class="feedback-note">수정되거나 답변이 있을 때 알려드리는 용도로만 사용합니다. 비워둬도 됩니다. 이메일은 폼 서비스(Formspree)를 거쳐 전달됩니다.</p>
+      <button type="submit" class="btn">보내기</button>
+      <p class="feedback-status" hidden></p>
+    </form>
+  </div>
 </div>
+
+<script>
+(function () {
+  // Feedback widget collapse/expand. The default (collapsed on small
+  // screens, expanded on desktop) lives in CSS so there is no layout shift;
+  // data-state is only set when the visitor has chosen explicitly or the
+  // URL asks for the form (#feedback).
+  var widget = document.getElementById('feedback');
+  var KEY = 'roastlink-feedback';
+  if (widget) {
+    var toggles = widget.querySelectorAll('.feedback-tab, .feedback-collapse');
+    var setAria = function (open) {
+      for (var i = 0; i < toggles.length; i++) {
+        toggles[i].setAttribute('aria-expanded', open ? 'true' : 'false');
+      }
+    };
+    var setState = function (state, persist) {
+      widget.setAttribute('data-state', state);
+      setAria(state === 'open');
+      if (persist) {
+        try { localStorage.setItem(KEY, state); } catch (err) {}
+      }
+    };
+    var saved = null;
+    try { saved = localStorage.getItem(KEY); } catch (err) {}
+    if (location.hash === '#feedback') {
+      setState('open', false);
+    } else if (saved === 'open' || saved === 'closed') {
+      setState(saved, false);
+    } else {
+      // No choice yet: CSS decides the default; mirror it for aria-expanded.
+      setAria(!(window.matchMedia && window.matchMedia('(max-width: 640px)').matches));
+    }
+    widget.querySelector('.feedback-tab').addEventListener('click', function () {
+      setState('open', true);
+      var ta = document.getElementById('feedback-message');
+      if (ta) { ta.focus(); }
+    });
+    widget.querySelector('.feedback-collapse').addEventListener('click', function () {
+      setState('closed', true);
+      widget.querySelector('.feedback-tab').focus();
+    });
+    window.addEventListener('hashchange', function () {
+      if (location.hash === '#feedback') { setState('open', false); }
+    });
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest ? e.target.closest('a[href$="#feedback"]') : null;
+      if (a) {
+        setState('open', false);
+        var msg = document.getElementById('feedback-message');
+        if (msg) { msg.focus(); }
+      }
+    });
+  }
+})();
+</script>
 
 <script>
 (function () {
@@ -124,6 +193,9 @@
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var status = form.querySelector('.feedback-status');
+      var sendBtn = form.querySelector('button[type="submit"]');
+      if (sendBtn.disabled) { return; }  // already sending: ignore double clicks
+      sendBtn.disabled = true;
       fetch(form.action, {
         method: 'POST',
         body: new FormData(form),
@@ -131,12 +203,14 @@
       }).then(function (res) {
         status.hidden = false;
         status.textContent = res.ok ? form.dataset.thanks : form.dataset.error;
+        sendBtn.disabled = false;
         if (res.ok) {
           form.reset();
         }
       }).catch(function () {
         status.hidden = false;
         status.textContent = form.dataset.error;
+        sendBtn.disabled = false;
       });
     });
   }

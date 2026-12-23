@@ -40,15 +40,83 @@ $content
   <p>$footer</p>
 </footer>
 
-<div class="feedback-widget">
-  <form class="feedback-form" id="feedback-form" action="$formspree_endpoint" method="POST"
-        data-thanks="$feedback_thanks" data-error="$feedback_error">
-    <label for="feedback-message">$feedback_label</label>
-    <textarea id="feedback-message" name="message" rows="5" placeholder="$feedback_placeholder"></textarea>
-    <button type="submit" class="btn">$feedback_submit</button>
-    <p class="feedback-status" hidden></p>
-  </form>
+<div class="feedback-widget" id="feedback">
+  <button type="button" class="feedback-tab" aria-expanded="false" aria-controls="feedback-panel">
+    <span class="feedback-chevron" aria-hidden="true">&lt;</span> $feedback_tab
+  </button>
+  <div class="feedback-panel" id="feedback-panel">
+    <div class="feedback-header">
+      <span class="feedback-title">$feedback_label</span>
+      <button type="button" class="feedback-collapse" aria-expanded="true" aria-controls="feedback-panel" aria-label="$feedback_collapse" title="$feedback_collapse"><span aria-hidden="true">&gt;</span></button>
+    </div>
+    <form class="feedback-form" id="feedback-form" action="$formspree_endpoint" method="POST"
+          data-thanks="$feedback_thanks" data-error="$feedback_error">
+      <label class="visually-hidden" for="feedback-message">$feedback_label</label>
+      <textarea id="feedback-message" name="message" rows="5" required placeholder="$feedback_placeholder"></textarea>
+      <label class="feedback-email-label" for="feedback-email">$feedback_email_label</label>
+      <input type="email" id="feedback-email" name="email" autocomplete="email" placeholder="name@example.com">
+      <p class="feedback-note">$feedback_email_note</p>
+      <button type="submit" class="btn">$feedback_submit</button>
+      <p class="feedback-status" hidden></p>
+    </form>
+  </div>
 </div>
+
+<script>
+(function () {
+  // Feedback widget collapse/expand. The default (collapsed on small
+  // screens, expanded on desktop) lives in CSS so there is no layout shift;
+  // data-state is only set when the visitor has chosen explicitly or the
+  // URL asks for the form (#feedback).
+  var widget = document.getElementById('feedback');
+  var KEY = 'roastlink-feedback';
+  if (widget) {
+    var toggles = widget.querySelectorAll('.feedback-tab, .feedback-collapse');
+    var setAria = function (open) {
+      for (var i = 0; i < toggles.length; i++) {
+        toggles[i].setAttribute('aria-expanded', open ? 'true' : 'false');
+      }
+    };
+    var setState = function (state, persist) {
+      widget.setAttribute('data-state', state);
+      setAria(state === 'open');
+      if (persist) {
+        try { localStorage.setItem(KEY, state); } catch (err) {}
+      }
+    };
+    var saved = null;
+    try { saved = localStorage.getItem(KEY); } catch (err) {}
+    if (location.hash === '#feedback') {
+      setState('open', false);
+    } else if (saved === 'open' || saved === 'closed') {
+      setState(saved, false);
+    } else {
+      // No choice yet: CSS decides the default; mirror it for aria-expanded.
+      setAria(!(window.matchMedia && window.matchMedia('(max-width: 640px)').matches));
+    }
+    widget.querySelector('.feedback-tab').addEventListener('click', function () {
+      setState('open', true);
+      var ta = document.getElementById('feedback-message');
+      if (ta) { ta.focus(); }
+    });
+    widget.querySelector('.feedback-collapse').addEventListener('click', function () {
+      setState('closed', true);
+      widget.querySelector('.feedback-tab').focus();
+    });
+    window.addEventListener('hashchange', function () {
+      if (location.hash === '#feedback') { setState('open', false); }
+    });
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest ? e.target.closest('a[href$="#feedback"]') : null;
+      if (a) {
+        setState('open', false);
+        var msg = document.getElementById('feedback-message');
+        if (msg) { msg.focus(); }
+      }
+    });
+  }
+})();
+</script>
 
 <script>
 (function () {
@@ -69,6 +137,9 @@ $content
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var status = form.querySelector('.feedback-status');
+      var sendBtn = form.querySelector('button[type="submit"]');
+      if (sendBtn.disabled) { return; }  // already sending: ignore double clicks
+      sendBtn.disabled = true;
       fetch(form.action, {
         method: 'POST',
         body: new FormData(form),
@@ -76,12 +147,14 @@ $content
       }).then(function (res) {
         status.hidden = false;
         status.textContent = res.ok ? form.dataset.thanks : form.dataset.error;
+        sendBtn.disabled = false;
         if (res.ok) {
           form.reset();
         }
       }).catch(function () {
         status.hidden = false;
         status.textContent = form.dataset.error;
+        sendBtn.disabled = false;
       });
     });
   }

@@ -418,23 +418,97 @@ a:hover {
   position: fixed;
   right: 20px;
   bottom: 20px;
+  z-index: 1000;
+}
+.feedback-panel {
   width: 320px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: 12px;
-  padding: 18px;
+  padding: 14px 18px 18px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
-  z-index: 1000;
 }
-.feedback-form label {
-  display: block;
-  font-weight: 700;
-  font-size: 1rem;
+.feedback-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   margin-bottom: 10px;
 }
-.feedback-form textarea {
+.feedback-title {
+  font-weight: 700;
+  font-size: 1rem;
+}
+.feedback-collapse,
+.feedback-tab {
+  font-family: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  cursor: pointer;
+}
+.feedback-collapse {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  font-size: 1rem;
+  line-height: 1;
+}
+.feedback-collapse:hover,
+.feedback-tab:hover {
+  border-color: var(--color-accent);
+}
+.feedback-collapse:focus-visible,
+.feedback-tab:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+/* Collapsed tab: small, flush with the right screen edge. */
+.feedback-tab {
+  display: none;
+  position: fixed;
+  right: 0;
+  bottom: 20px;
+  padding: 8px 12px;
+  border-right: 0;
+  border-radius: 10px 0 0 10px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+}
+.feedback-chevron {
+  margin-right: 4px;
+  color: var(--color-accent);
+  font-weight: 700;
+}
+/* State: explicit choice (data-state) wins; otherwise expanded on desktop,
+   collapsed on small screens (see media query below). */
+.feedback-widget[data-state="closed"] .feedback-panel {
+  display: none;
+}
+.feedback-widget[data-state="closed"] .feedback-tab {
+  display: block;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.feedback-form textarea,
+.feedback-form input[type="email"] {
   width: 100%;
-  resize: vertical;
+  box-sizing: border-box;
   font-family: inherit;
   font-size: 0.95rem;
   padding: 10px;
@@ -444,7 +518,25 @@ a:hover {
   border-radius: 6px;
   margin-bottom: 10px;
 }
-.feedback-form textarea::placeholder {
+.feedback-form textarea {
+  resize: vertical;
+}
+.feedback-form input[type="email"] {
+  margin-bottom: 4px;
+}
+.feedback-email-label {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.feedback-note {
+  margin: 0 0 12px;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+.feedback-form textarea::placeholder,
+.feedback-form input::placeholder {
   color: var(--color-text-muted);
 }
 .feedback-form .btn {
@@ -460,8 +552,66 @@ a:hover {
 }
 @media (max-width: 640px) {
   .feedback-widget {
-    width: calc(100% - 32px);
     right: 16px;
     bottom: 16px;
+  }
+  .feedback-panel {
+    width: calc(100vw - 32px);
+  }
+  .feedback-tab {
+    bottom: 16px;
+  }
+  /* No saved choice yet: start collapsed so the form doesn't cover the page. */
+  .feedback-widget:not([data-state]) .feedback-panel {
+    display: none;
+  }
+  .feedback-widget:not([data-state]) .feedback-tab {
+    display: block;
+  }
+}
+
+/* Updates page status tags */
+.update-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 8px;
+}
+.update-meta .badge {
+  margin-left: 0;
+}
+.badge-planned {
+  background: rgba(255, 183, 3, 0.14);
+  border-color: rgba(255, 183, 3, 0.4);
+  color: var(--color-secondary);
+}
+.badge-done {
+  background: rgba(76, 175, 80, 0.14);
+  border-color: rgba(76, 175, 80, 0.4);
+  color: #7bc67e;
+}
+.faq-item.update-item h3::before {
+  content: none;
+}
+
+/* Mobile header: brand + language on the first row, nav on its own row.
+   Without this, .main-nav (flex:1) gets no width and wraps one link per line,
+   making the header about a third of a phone screen. */
+@media (max-width: 640px) {
+  .header-inner {
+    padding: 10px 16px;
+    gap: 6px 12px;
+  }
+  .lang-switch {
+    margin-left: auto;
+  }
+  .main-nav {
+    order: 3;
+    flex: 1 1 100%;
+    gap: 4px 14px;
+  }
+  .main-nav a {
+    white-space: nowrap;
+    font-size: 0.9rem;
   }
 }
