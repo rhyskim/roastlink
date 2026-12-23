@@ -99,6 +99,15 @@ public final class SiteBuilder {
                             "en", "Frequently asked questions about RoastLink, the Sandbox Smart R1 roaster, and connecting to Artisan roasting software.",
                             "zh", "关于 RoastLink、Sandbox Smart R1 烘焙机与 Artisan 连接的常见问题解答。"
                     )
+            ),
+            new PageDef(
+                    "updates/index",
+                    Map.of("ko", "RoastLink 업데이트 현황", "en", "RoastLink Updates", "zh", "RoastLink 更新动态"),
+                    Map.of(
+                            "ko", "RoastLink에 접수된 사용자 제보와 제안, 그리고 수정·개선 진행 상황을 한곳에서 확인하세요.",
+                            "en", "Track user reports and suggestions for RoastLink, and see which fixes and improvements are released or planned.",
+                            "zh", "查看 RoastLink 收到的用户反馈与建议，以及各项修复和改进的发布与计划情况。"
+                    )
             )
     );
 
@@ -163,6 +172,10 @@ public final class SiteBuilder {
                 values.put("og_locale", ogLocale(lang));
                 values.put("og_image", SITE_URL + "/assets/img/use.png");
                 values.put("feedback_label", u.get("feedback_label"));
+                values.put("feedback_tab", u.get("feedback_tab"));
+                values.put("feedback_collapse", u.get("feedback_collapse"));
+                values.put("feedback_email_label", u.get("feedback_email_label"));
+                values.put("feedback_email_note", u.get("feedback_email_note"));
                 values.put("feedback_placeholder", u.get("feedback_placeholder"));
                 values.put("feedback_submit", u.get("feedback_submit"));
                 values.put("feedback_thanks", u.get("feedback_thanks"));
@@ -276,7 +289,8 @@ public final class SiteBuilder {
                 new NavEntry("index", u.get("nav_home")),
                 new NavEntry("download", u.get("nav_download")),
                 new NavEntry("guide", u.get("nav_guide")),
-                new NavEntry("faq", u.get("nav_faq"))
+                new NavEntry("faq", u.get("nav_faq")),
+                new NavEntry("updates", u.get("nav_updates"))
         );
         StringBuilder sb = new StringBuilder();
         for (NavEntry entry : entries) {
@@ -341,11 +355,16 @@ public final class SiteBuilder {
         ko.put("nav_download", "다운로드");
         ko.put("nav_guide", "설정 가이드");
         ko.put("nav_faq", "FAQ");
+        ko.put("nav_updates", "업데이트 현황");
         ko.put("footer", "© 2026 RoastLink. All rights reserved.");
         ko.put("lang_name", "한국어");
         ko.put("feedback_label", "개발자에게 말하고 싶습니다!");
         ko.put("feedback_placeholder",
                 "수정해야 할 사항이나 있으면 좋은 기능 등, 뭐든 개발자에게 말하고 싶은 내용을 이곳에 적어주세요! 응원의 한 마디도 모두 읽겠습니다!");
+        ko.put("feedback_tab", "의견 보내기");
+        ko.put("feedback_collapse", "의견 창 접기");
+        ko.put("feedback_email_label", "답장받을 이메일 (선택)");
+        ko.put("feedback_email_note", "수정되거나 답변이 있을 때 알려드리는 용도로만 사용합니다. 비워둬도 됩니다. 이메일은 폼 서비스(Formspree)를 거쳐 전달됩니다.");
         ko.put("feedback_submit", "보내기");
         ko.put("feedback_thanks", "감사합니다! 잘 전달됐습니다.");
         ko.put("feedback_error", "전송에 실패했습니다. 잠시 후 다시 시도해주세요.");
@@ -358,11 +377,16 @@ public final class SiteBuilder {
         en.put("nav_download", "Download");
         en.put("nav_guide", "Setup Guide");
         en.put("nav_faq", "FAQ");
+        en.put("nav_updates", "Updates");
         en.put("footer", "© 2026 RoastLink. All rights reserved.");
         en.put("lang_name", "English");
         en.put("feedback_label", "Talk to the developer!");
         en.put("feedback_placeholder",
                 "Anything you'd like the developer to hear -- bugs, feature ideas, or just a word of encouragement. It'll all be read!");
+        en.put("feedback_tab", "Feedback");
+        en.put("feedback_collapse", "Collapse feedback form");
+        en.put("feedback_email_label", "Email for a reply (optional)");
+        en.put("feedback_email_note", "Used only to let you know about a fix or to reply to you. Feel free to leave it blank. It is passed on through the Formspree form service.");
         en.put("feedback_submit", "Send");
         en.put("feedback_thanks", "Thanks! Your message was sent.");
         en.put("feedback_error", "Something went wrong. Please try again in a moment.");
@@ -375,11 +399,16 @@ public final class SiteBuilder {
         zh.put("nav_download", "下载");
         zh.put("nav_guide", "设置指南");
         zh.put("nav_faq", "常见问题");
+        zh.put("nav_updates", "更新动态");
         zh.put("footer", "© 2026 RoastLink. All rights reserved.");
         zh.put("lang_name", "中文");
         zh.put("feedback_label", "想对开发者说点什么！");
         zh.put("feedback_placeholder",
                 "无论是需要修正的地方、希望增加的功能，还是一句鼓励的话，都请写在这里！我会认真阅读每一条留言！");
+        zh.put("feedback_tab", "反馈");
+        zh.put("feedback_collapse", "收起反馈表单");
+        zh.put("feedback_email_label", "回复邮箱（选填）");
+        zh.put("feedback_email_note", "仅用于在问题修复或有回复时通知您，可以留空。邮箱会经由表单服务 Formspree 转交。");
         zh.put("feedback_submit", "发送");
         zh.put("feedback_thanks", "谢谢！留言已成功送出。");
         zh.put("feedback_error", "发送失败，请稍后再试。");

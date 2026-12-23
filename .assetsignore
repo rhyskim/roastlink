@@ -10,3 +10,7 @@ _build
 wrangler.jsonc
 .gitignore
 .assetsignore
+
+TODO.md
+README.md
+_build_java

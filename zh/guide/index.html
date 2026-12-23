@@ -35,6 +35,7 @@
       <a href="/zh/download/">下载</a>
       <a href="/zh/guide/" class="active">设置指南</a>
       <a href="/zh/faq/">常见问题</a>
+      <a href="/zh/updates/">更新动态</a>
     </nav>
     <div class="lang-switch"><a href="/ko/guide/">한국어</a> · <a href="/en/guide/">English</a> · <a href="/zh/guide/" class="active">中文</a></div>
   </div>
@@ -218,15 +219,83 @@
   <p>© 2026 RoastLink. All rights reserved.</p>
 </footer>
 
-<div class="feedback-widget">
-  <form class="feedback-form" id="feedback-form" action="https://formspree.io/f/xjyvyglv" method="POST"
-        data-thanks="谢谢！留言已成功送出。" data-error="发送失败，请稍后再试。">
-    <label for="feedback-message">想对开发者说点什么！</label>
-    <textarea id="feedback-message" name="message" rows="5" placeholder="无论是需要修正的地方、希望增加的功能，还是一句鼓励的话，都请写在这里！我会认真阅读每一条留言！"></textarea>
-    <button type="submit" class="btn">发送</button>
-    <p class="feedback-status" hidden></p>
-  </form>
+<div class="feedback-widget" id="feedback">
+  <button type="button" class="feedback-tab" aria-expanded="false" aria-controls="feedback-panel">
+    <span class="feedback-chevron" aria-hidden="true">&lt;</span> 反馈
+  </button>
+  <div class="feedback-panel" id="feedback-panel">
+    <div class="feedback-header">
+      <span class="feedback-title">想对开发者说点什么！</span>
+      <button type="button" class="feedback-collapse" aria-expanded="true" aria-controls="feedback-panel" aria-label="收起反馈表单" title="收起反馈表单"><span aria-hidden="true">&gt;</span></button>
+    </div>
+    <form class="feedback-form" id="feedback-form" action="https://formspree.io/f/xjyvyglv" method="POST"
+          data-thanks="谢谢！留言已成功送出。" data-error="发送失败，请稍后再试。">
+      <label class="visually-hidden" for="feedback-message">想对开发者说点什么！</label>
+      <textarea id="feedback-message" name="message" rows="5" required placeholder="无论是需要修正的地方、希望增加的功能，还是一句鼓励的话，都请写在这里！我会认真阅读每一条留言！"></textarea>
+      <label class="feedback-email-label" for="feedback-email">回复邮箱（选填）</label>
+      <input type="email" id="feedback-email" name="email" autocomplete="email" placeholder="name@example.com">
+      <p class="feedback-note">仅用于在问题修复或有回复时通知您，可以留空。邮箱会经由表单服务 Formspree 转交。</p>
+      <button type="submit" class="btn">发送</button>
+      <p class="feedback-status" hidden></p>
+    </form>
+  </div>
 </div>
+
+<script>
+(function () {
+  // Feedback widget collapse/expand. The default (collapsed on small
+  // screens, expanded on desktop) lives in CSS so there is no layout shift;
+  // data-state is only set when the visitor has chosen explicitly or the
+  // URL asks for the form (#feedback).
+  var widget = document.getElementById('feedback');
+  var KEY = 'roastlink-feedback';
+  if (widget) {
+    var toggles = widget.querySelectorAll('.feedback-tab, .feedback-collapse');
+    var setAria = function (open) {
+      for (var i = 0; i < toggles.length; i++) {
+        toggles[i].setAttribute('aria-expanded', open ? 'true' : 'false');
+      }
+    };
+    var setState = function (state, persist) {
+      widget.setAttribute('data-state', state);
+      setAria(state === 'open');
+      if (persist) {
+        try { localStorage.setItem(KEY, state); } catch (err) {}
+      }
+    };
+    var saved = null;
+    try { saved = localStorage.getItem(KEY); } catch (err) {}
+    if (location.hash === '#feedback') {
+      setState('open', false);
+    } else if (saved === 'open' || saved === 'closed') {
+      setState(saved, false);
+    } else {
+      // No choice yet: CSS decides the default; mirror it for aria-expanded.
+      setAria(!(window.matchMedia && window.matchMedia('(max-width: 640px)').matches));
+    }
+    widget.querySelector('.feedback-tab').addEventListener('click', function () {
+      setState('open', true);
+      var ta = document.getElementById('feedback-message');
+      if (ta) { ta.focus(); }
+    });
+    widget.querySelector('.feedback-collapse').addEventListener('click', function () {
+      setState('closed', true);
+      widget.querySelector('.feedback-tab').focus();
+    });
+    window.addEventListener('hashchange', function () {
+      if (location.hash === '#feedback') { setState('open', false); }
+    });
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest ? e.target.closest('a[href$="#feedback"]') : null;
+      if (a) {
+        setState('open', false);
+        var msg = document.getElementById('feedback-message');
+        if (msg) { msg.focus(); }
+      }
+    });
+  }
+})();
+</script>
 
 <script>
 (function () {
@@ -247,6 +316,9 @@
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var status = form.querySelector('.feedback-status');
+      var sendBtn = form.querySelector('button[type="submit"]');
+      if (sendBtn.disabled) { return; }  // already sending: ignore double clicks
+      sendBtn.disabled = true;
       fetch(form.action, {
         method: 'POST',
         body: new FormData(form),
@@ -254,12 +326,14 @@
       }).then(function (res) {
         status.hidden = false;
         status.textContent = res.ok ? form.dataset.thanks : form.dataset.error;
+        sendBtn.disabled = false;
         if (res.ok) {
           form.reset();
         }
       }).catch(function () {
         status.hidden = false;
         status.textContent = form.dataset.error;
+        sendBtn.disabled = false;
       });
     });
   }
